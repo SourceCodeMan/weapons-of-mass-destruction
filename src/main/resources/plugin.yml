@@ -1,0 +1,75 @@
+name: WeaponsOfMassDestruction
+version: '${project.version}'
+main: com.tomchapman.wmd.WMDPlugin
+api-version: '1.21'
+authors: [Tom Chapman]
+description: A redstone-powered mystery cube that dispenses absurd weapons.
+website: https://github.com/SourceCodeMan/weapons-of-mass-destruction
+commands:
+  wmd:
+    description: Weapons of Mass Destruction admin.
+    usage: |
+      /wmd give [player] [count] - hand out WMD cubes
+      /wmd weapon <id> [player]  - give a specific weapon directly
+      /wmd items                 - list weapon ids, rarities and odds
+      /wmd reload                - reload config.yml
+    permission: wmd.admin
+    aliases: [womd]
+permissions:
+  wmd.use:
+    description: Use a placed WMD cube.
+    default: true
+  wmd.admin:
+    description: /wmd give, weapon, items and reload.
+    default: op
+  wmd.bypass:
+    description: Skip land-claim checks for WMD block damage.
+    default: op
+  wmd.weapon.*:
+    description: Receive every weapon from the cube.
+    default: true
+    children:
+      wmd.weapon.sword: true
+      wmd.weapon.pickaxe: true
+      wmd.weapon.bow: true
+      wmd.weapon.minigun: true
+      wmd.weapon.rocket_launcher: true
+      wmd.weapon.lava_gun: true
+      wmd.weapon.zeus_staff: true
+      wmd.weapon.airstrike: true
+      wmd.weapon.tank_kit: true
+      wmd.weapon.jet_kit: true
+      wmd.weapon.nuke: true
+  wmd.weapon.sword:
+    description: Can receive The Annihilator.
+    default: true
+  wmd.weapon.pickaxe:
+    description: Can receive World Eater.
+    default: true
+  wmd.weapon.bow:
+    description: Can receive the Artillery Bow.
+    default: true
+  wmd.weapon.minigun:
+    description: Can receive the Minigun.
+    default: true
+  wmd.weapon.rocket_launcher:
+    description: Can receive the Rocket Launcher.
+    default: true
+  wmd.weapon.lava_gun:
+    description: Can receive the Lava Gun.
+    default: true
+  wmd.weapon.zeus_staff:
+    description: Can receive the Zeus Staff.
+    default: true
+  wmd.weapon.airstrike:
+    description: Can receive the Airstrike Beacon.
+    default: true
+  wmd.weapon.tank_kit:
+    description: Can receive the Tank Deployment Kit.
+    default: true
+  wmd.weapon.jet_kit:
+    description: Can receive the Fighter Jet Kit.
+    default: true
+  wmd.weapon.nuke:
+    description: Can receive the Tactical Nuke.
+    default: true

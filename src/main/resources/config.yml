@@ -1,0 +1,84 @@
+# Weapons of Mass Destruction
+# Every number here is live-reloadable with /wmd reload.
+
+# How the plugin treats land claims and protected regions.
+#   full   - ask other plugins about every affected block (safest, most events)
+#   sample - ask about a representative subset (default; catches claim-sized areas)
+#   off    - never ask (only sane on a server with no claims at all)
+# Explosions always go through Bukkit's own explosion events, so region plugins
+# see them regardless of this setting.
+protection:
+  mode: sample
+
+cube:
+  # Craftable? If false the cube can still be handed out with /wmd give.
+  recipe-enabled: true
+  # Must the cube be powered by redstone before it will dispense?
+  require-redstone: true
+  # Seconds between pulls, per player.
+  cooldown-seconds: 2.5
+  # Announce rare and legendary pulls in chat?
+  broadcast-rare: true
+
+explosions:
+  # Master switch for terrain damage. false = weapons still knock entities around
+  # and look the part, but never break blocks. Good for minigame/PvP servers.
+  break-blocks: true
+  # Master switch for fire from explosions and incendiary weapons.
+  fire: true
+  # Multiplies every explosion radius in the plugin. 0.5 = half-size craters.
+  power-scale: 1.0
+
+# Loot table. Set enabled:false to remove an item from the cube entirely.
+# Weight is relative — an item with weight 20 is twice as likely as weight 10.
+weapons:
+  sword:
+    enabled: true
+    weight: 18
+  pickaxe:
+    enabled: true
+    weight: 18
+  bow:
+    enabled: true
+    weight: 13
+  minigun:
+    enabled: true
+    weight: 12
+    burst: 6
+    damage: 11.0
+  rocket_launcher:
+    enabled: true
+    weight: 12
+    cooldown-seconds: 1.2
+  lava_gun:
+    enabled: true
+    weight: 10
+    yield: 1.8
+    cooldown-seconds: 0.7
+  zeus_staff:
+    enabled: true
+    weight: 10
+    strikes: 3
+    cooldown-seconds: 2.0
+  airstrike:
+    enabled: true
+    weight: 8
+    bombs: 14
+    cooldown-seconds: 8.0
+  tank_kit:
+    enabled: true
+    weight: 6
+    health: 80.0
+    # Blocks the tank flattens per move. 0 disables tree-crushing.
+    crush-limit: 48
+  jet_kit:
+    enabled: true
+    weight: 6
+  nuke:
+    # The big one. Many servers will want this off.
+    enabled: true
+    weight: 3
+    power: 9.0
+    countdown-seconds: 10
+    # Secondary ring + mushroom cap. false = single blast.
+    secondary-blasts: true
