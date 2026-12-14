@@ -9,6 +9,7 @@ import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Camel;
 import org.bukkit.entity.Entity;
@@ -47,7 +48,6 @@ public final class VehicleListener implements Listener {
     }
 
     public void deployTank(Player p, Location loc, ItemStack kit) {
-        kit.setAmount(kit.getAmount() - 1);
         double health = Math.max(1, plugin.cfgD("weapons.tank_kit.health", 80));
         Camel tank = loc.getWorld().spawn(loc, Camel.class, c -> {
             c.setAdult();
@@ -57,18 +57,27 @@ public final class VehicleListener implements Listener {
             c.setRemoveWhenFarAway(false);
             c.customName(Component.text("⚙ TANK", NamedTextColor.GOLD, TextDecoration.BOLD));
             c.setCustomNameVisible(true);
-            c.getAttribute(Attribute.MAX_HEALTH).setBaseValue(health);
-            c.setHealth(health);
-            c.getAttribute(Attribute.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
-            c.getAttribute(Attribute.MOVEMENT_SPEED).setBaseValue(0.14);
+            setBase(c, "max_health", health);
+            c.setHealth(Math.min(health, c.getMaxHealth()));
+            setBase(c, "knockback_resistance", 1.0);
+            setBase(c, "movement_speed", 0.14);
             c.getPersistentDataContainer().set(plugin.keyTank, PersistentDataType.BYTE, (byte) 1);
         });
+        kit.setAmount(kit.getAmount() - 1); // only once the tank really exists
         tank.getInventory().setSaddle(new ItemStack(Material.SADDLE));
         loc.getWorld().playSound(loc, Sound.BLOCK_ANVIL_LAND, 1f, 0.5f);
         plugin.giveGift(p, List.of(plugin.items.tankCannon()), loc);
         p.sendMessage(WMDPlugin.PREFIX.append(Component.text(
                 "Tank deployed. Hop on, drive through trees, and right-click the "
                         + "Tank Cannon to fire.", NamedTextColor.GRAY)));
+    }
+
+    private static void setBase(LivingEntity e, String attribute, double value) {
+        Attribute a = WMDPlugin.attribute(attribute);
+        AttributeInstance inst = a == null ? null : e.getAttribute(a);
+        if (inst != null) {
+            inst.setBaseValue(value);
+        }
     }
 
     public void deployJet(Player p, Location loc, ItemStack kit) {
@@ -79,8 +88,8 @@ public final class VehicleListener implements Listener {
                             + "Kit not consumed.", NamedTextColor.RED)));
             return;
         }
-        kit.setAmount(kit.getAmount() - 1);
         LivingEntity jet = (LivingEntity) loc.getWorld().spawnEntity(loc.clone().add(0, 1, 0), type);
+        kit.setAmount(kit.getAmount() - 1);
         jet.customName(Component.text("✈ FIGHTER JET", NamedTextColor.AQUA, TextDecoration.BOLD));
         jet.setCustomNameVisible(true);
         jet.setPersistent(true);

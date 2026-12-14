@@ -8,7 +8,9 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
+import org.bukkit.Registry;
 import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -33,6 +35,7 @@ public final class WMDPlugin extends JavaPlugin {
     public NamespacedKey keyBoomArrow; // on arrows fired by the artillery bow
     public NamespacedKey keyTank;      // on the tank camel
     public NamespacedKey keyJet;       // on the fighter jet ghast
+    public NamespacedKey keyOrdnance;  // on our TNT, fireballs and lightning
     public NamespacedKey recipeKey;
 
     public Items items;
@@ -53,6 +56,7 @@ public final class WMDPlugin extends JavaPlugin {
         keyBoomArrow = new NamespacedKey(this, "boom_arrow");
         keyTank = new NamespacedKey(this, "tank");
         keyJet = new NamespacedKey(this, "jet");
+        keyOrdnance = new NamespacedKey(this, "ordnance");
         recipeKey = new NamespacedKey(this, "wmd_cube_recipe");
 
         items = new Items(this);
@@ -75,18 +79,20 @@ public final class WMDPlugin extends JavaPlugin {
     }
 
     /**
-     * The tank sets attributes that Minecraft has renamed before (GENERIC_MAX_HEALTH ->
-     * MAX_HEALTH). Resolve them at boot so a rename shows up in the log instead of
-     * throwing the first time someone deploys a tank.
+     * Attributes by key instead of by constant: Minecraft dropped the "generic." prefix in
+     * 1.21.2, so the constants don't exist on both sides of that rename. Null if unknown.
      */
+    public static Attribute attribute(String name) {
+        Attribute a = Registry.ATTRIBUTE.get(NamespacedKey.minecraft(name));
+        return a != null ? a : Registry.ATTRIBUTE.get(NamespacedKey.minecraft("generic." + name));
+    }
+
     private void auditAttributes() {
-        try {
-            Object unused = org.bukkit.attribute.Attribute.MAX_HEALTH;
-            unused = org.bukkit.attribute.Attribute.KNOCKBACK_RESISTANCE;
-            unused = org.bukkit.attribute.Attribute.MOVEMENT_SPEED;
-        } catch (Throwable t) {
-            getLogger().severe("Attribute names have changed on this server version ("
-                    + t + ") — the Tank will fail to deploy. Please report this.");
+        for (String name : List.of("max_health", "knockback_resistance", "movement_speed")) {
+            if (attribute(name) == null) {
+                getLogger().severe("Attribute " + name + " is missing on this server version"
+                        + " — the Tank will deploy with default stats. Please report this.");
+            }
         }
     }
 
@@ -160,6 +166,15 @@ public final class WMDPlugin extends JavaPlugin {
     /** Explosion that respects the config switches and is attributed to the player. */
     public void explode(World w, Location at, double basePower, Entity source) {
         w.createExplosion(at, power(basePower), allowFire(), breakBlocks(), source);
+    }
+
+    /** Marks an entity as ours so the explosion and fire switches apply to what it does. */
+    public void markOrdnance(Entity e) {
+        e.getPersistentDataContainer().set(keyOrdnance, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    public boolean isOrdnance(Entity e) {
+        return e != null && e.getPersistentDataContainer().has(keyOrdnance, PersistentDataType.BYTE);
     }
 
     // ---------------------------------------------------------------- helpers

@@ -15,10 +15,15 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TNTPrimed;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockIgniteEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.entity.ExplosionPrimeEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -44,15 +49,22 @@ public final class WeaponListener implements Listener {
 
     @EventHandler
     public void onUse(PlayerInteractEvent e) {
-        if (e.getHand() != EquipmentSlot.HAND) {
-            return;
-        }
         Action a = e.getAction();
         if (a != Action.RIGHT_CLICK_AIR && a != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
         String id = plugin.itemId(e.getItem());
         if (id == null) {
+            return;
+        }
+        if (e.getHand() != EquipmentSlot.HAND) {
+            // Weapons fire from the main hand. Without this, an off-hand nuke is placed as
+            // ordinary TNT (and an off-hand tank kit as a minecart), silently wasting it.
+            if (id.equals("nuke") || id.equals("tank_kit")) {
+                e.setUseItemInHand(Event.Result.DENY);
+                e.getPlayer().sendActionBar(Component.text(
+                        "Hold it in your main hand to use it.", NamedTextColor.YELLOW));
+            }
             return;
         }
         // Clicking the cube always rolls; never fire a weapon into it.
@@ -138,6 +150,7 @@ public final class WeaponListener implements Listener {
             tnt.setFuseTicks(40);
             tnt.setVelocity(dir.clone().multiply(1.7).add(new Vector(0, 0.18, 0)));
             tnt.setSource(p);
+            plugin.markOrdnance(tnt);
         });
         p.getWorld().playSound(muzzle, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 1f, 0.7f);
         p.getWorld().playSound(muzzle, Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.7f);
@@ -188,6 +201,7 @@ public final class WeaponListener implements Listener {
                 p.getEyeLocation().getDirection().multiply(1.8));
         fb.setYield(plugin.power(plugin.cfgD("weapons.lava_gun.yield", 1.8)));
         fb.setIsIncendiary(plugin.allowFire());
+        plugin.markOrdnance(fb);
         p.getWorld().playSound(p.getEyeLocation(), Sound.ITEM_FIRECHARGE_USE, 1f, 0.8f);
     }
 
@@ -203,12 +217,13 @@ public final class WeaponListener implements Listener {
             target = p.getEyeLocation().add(p.getEyeLocation().getDirection().multiply(40));
         }
         World w = p.getWorld();
-        w.strikeLightning(target);
+        plugin.markOrdnance(w.strikeLightning(target));
         int extra = Math.max(0, plugin.cfgI("weapons.zeus_staff.strikes", 3) - 1);
         ThreadLocalRandom r = ThreadLocalRandom.current();
         for (int i = 1; i <= extra; i++) {
             Location off = target.clone().add(r.nextDouble(-2.5, 2.5), 0, r.nextDouble(-2.5, 2.5));
-            Bukkit.getScheduler().runTaskLater(plugin, () -> w.strikeLightning(off), i * 4L);
+            Bukkit.getScheduler().runTaskLater(plugin, 
+                    () -> plugin.markOrdnance(w.strikeLightning(off)), i * 4L);
         }
         p.playSound(p.getLocation(), Sound.ITEM_TRIDENT_THUNDER, 1f, 1.2f);
     }
@@ -269,6 +284,7 @@ public final class WeaponListener implements Listener {
                         tnt.setVelocity(new Vector(r.nextDouble(-0.05, 0.05), -0.5,
                                 r.nextDouble(-0.05, 0.05)));
                         tnt.setSource(p);
+                        plugin.markOrdnance(tnt);
                     });
                 }
             }
@@ -293,6 +309,7 @@ public final class WeaponListener implements Listener {
             tnt.setFuseTicks(30);
             tnt.setVelocity(dir.clone().multiply(1.5).add(new Vector(0, 0.15, 0)));
             tnt.setSource(p);
+            plugin.markOrdnance(tnt);
         });
         p.getWorld().playSound(muzzle, Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 1.4f);
         plugin.safeParticle(p.getWorld(), Particle.FLAME, muzzle, 18, 0.15, 0.15, 0.15, 0.06);
@@ -319,6 +336,7 @@ public final class WeaponListener implements Listener {
             tnt.setFuseTicks(70);
             tnt.setVelocity(vel);
             tnt.setSource(p);
+            plugin.markOrdnance(tnt);
         });
         p.getWorld().playSound(bay, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 0.8f, 0.5f);
     }
@@ -393,6 +411,32 @@ public final class WeaponListener implements Listener {
                         10, 1.4, 0.5, 1.4, 0.01);
             }
         }, 9L);
+    }
+
+    // --------------------------------------------------------- config switches
+    // Rockets, bombs and fireballs explode through vanilla code, so the switches in
+    // config.yml have to be applied to their events rather than at a call of ours.
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPrime(ExplosionPrimeEvent e) {
+        if (e.getEntity() instanceof TNTPrimed && plugin.isOrdnance(e.getEntity())) {
+            e.setRadius(plugin.power(e.getRadius()));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onExplode(EntityExplodeEvent e) {
+        if (!plugin.breakBlocks() && plugin.isOrdnance(e.getEntity())) {
+            e.blockList().clear();
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onIgnite(BlockIgniteEvent e) {
+        if (!plugin.allowFire() && e.getCause() == BlockIgniteEvent.IgniteCause.LIGHTNING
+                && plugin.isOrdnance(e.getIgnitingEntity())) {
+            e.setCancelled(true);
+        }
     }
 
     // ------------------------------------------------------------ projectiles

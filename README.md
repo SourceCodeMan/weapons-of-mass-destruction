@@ -101,11 +101,10 @@ shrinks or grows every blast at once.
 
 ## Compatibility
 
-- **Paper 1.21.4 and newer** (tested on 1.21.4 and 26.2). Should work on Spigot but is untested there.
+- **Paper 1.21 and newer** (play-tested on 1.21, 1.21.1, 1.21.4, 1.21.11 and 26.2). Should work on Spigot but is untested there.
 - Java 21+
 - No dependencies.
 
-`api-version` is `1.21`, so 1.21.0–1.21.3 servers will load the jar; those versions are untested.
 The Fighter Jet requires 1.21.6+ and is disabled automatically below that.
 
 ## Building
@@ -114,7 +113,14 @@ The Fighter Jet requires 1.21.6+ and is disabled automatically below that.
 mvn -DskipTests package
 ```
 
-Produces `target/WeaponsOfMassDestruction-1.0.0.jar`. Requires JDK 21.
+Produces `target/WeaponsOfMassDestruction-<version>.jar`. Requires JDK 21.
+
+## Automated play test
+
+`test/e2e` starts a throwaway Paper server on 127.0.0.1 and plays the plugin as a brand-new player:
+craft and power the cube, pull weapons, fire them, drive the tank, restart, and check land claims and
+the `explosions.*` switches. `node run.mjs --jar <plugin.jar> --paper <paper.jar> --java <java>` runs
+one version; `matrix.sh` runs several.
 
 ## License
 

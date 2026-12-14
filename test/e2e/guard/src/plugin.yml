@@ -1,0 +1,4 @@
+name: TestGuard
+version: '1'
+main: testguard.TestGuard
+api-version: '1.21'
